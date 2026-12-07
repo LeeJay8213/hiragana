@@ -1,0 +1,6 @@
+{
+  "name": "오십음 퀴즈",
+  "description": "히라가나와 카타카나 오십음도를 듣고 고르거나 직접 입력하며 연습하는 일본어 문자 퀴즈 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
