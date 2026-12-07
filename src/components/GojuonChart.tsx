@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { Play, Volume2 } from 'lucide-react';
 import { KANA_LIST, KANA_ROWS } from '../data/kana';
-import type { KanaChar, KanaRowId, SpeechSpeed, SrsStore } from '../types';
+import type {
+  KanaChar,
+  KanaRowId,
+  SpeechSpeed,
+  SrsStore,
+  VoiceGender,
+} from '../types';
 import { speakKanaNative } from '../utils/speech';
 import {
   formatRelativeDue,
@@ -15,6 +21,7 @@ type ChartDisplayMode = 'hiragana' | 'katakana' | 'both';
 
 interface GojuonChartProps {
   speechSpeed: SpeechSpeed;
+  voiceGender: VoiceGender;
   srsStore: SrsStore;
   onPracticeRow: (rowId: KanaRowId) => void;
 }
@@ -29,6 +36,7 @@ const VOWEL_HEADERS = [
 
 export function GojuonChart({
   speechSpeed,
+  voiceGender,
   srsStore,
   onPracticeRow,
 }: GojuonChartProps) {
@@ -37,7 +45,7 @@ export function GojuonChart({
 
   const handleSelectKana = (kana: KanaChar) => {
     setSelectedKana(kana);
-    speakKanaNative(kana.id, speechSpeed);
+    speakKanaNative(kana.id, voiceGender, speechSpeed);
   };
 
   const displayOptions: { value: ChartDisplayMode; label: string }[] = [
@@ -125,7 +133,9 @@ export function GojuonChart({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => speakKanaNative(selectedKana.id, speechSpeed)}
+            onClick={() =>
+              speakKanaNative(selectedKana.id, voiceGender, speechSpeed)
+            }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors whitespace-nowrap"
           >
             <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />

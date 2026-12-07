@@ -1,4 +1,4 @@
-import type { SpeechSpeed } from '../types';
+import type { SpeechSpeed, VoiceGender } from '../types';
 
 const audioBlobUrlCache = new Map<string, string>();
 const inFlightFetch = new Map<string, Promise<string>>();
@@ -6,38 +6,64 @@ const inFlightFetch = new Map<string, Promise<string>>();
 let currentAudio: HTMLAudioElement | null = null;
 let playbackToken = 0;
 
-function getStaticAudioUrl(kanaId: string): string {
-  return `/audio/native/${kanaId}.mp3?v=2`;
+export function resolveVoiceGender(
+  preference: VoiceGender,
+  seedKey?: string
+): 'female' | 'male' {
+  if (preference === 'female' || preference === 'male') {
+    return preference;
+  }
+  if (seedKey) {
+    let hash = 0;
+    for (let i = 0; i < seedKey.length; i++) {
+      hash = (hash * 31 + seedKey.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash) % 2 === 0 ? 'female' : 'male';
+  }
+  return Math.random() < 0.5 ? 'female' : 'male';
 }
 
-async function fetchStaticAudioBlobUrl(kanaId: string): Promise<string> {
-  const cached = audioBlobUrlCache.get(kanaId);
+function getStaticAudioUrl(kanaId: string, voice: 'female' | 'male'): string {
+  return `/audio/${voice}/${kanaId}.mp3?v=3`;
+}
+
+async function fetchStaticAudioBlobUrl(
+  kanaId: string,
+  voice: 'female' | 'male'
+): Promise<string> {
+  const cacheKey = `${kanaId}:${voice}`;
+  const cached = audioBlobUrlCache.get(cacheKey);
   if (cached) return cached;
 
-  const existing = inFlightFetch.get(kanaId);
+  const existing = inFlightFetch.get(cacheKey);
   if (existing) return existing;
 
   const promise = (async () => {
-    const res = await fetch(getStaticAudioUrl(kanaId));
+    const res = await fetch(getStaticAudioUrl(kanaId, voice));
     if (!res.ok) {
       throw new Error('원어민 음성 파일을 불러오지 못했습니다.');
     }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
-    audioBlobUrlCache.set(kanaId, url);
+    audioBlobUrlCache.set(cacheKey, url);
     return url;
   })();
 
-  inFlightFetch.set(kanaId, promise);
+  inFlightFetch.set(cacheKey, promise);
   try {
     return await promise;
   } finally {
-    inFlightFetch.delete(kanaId);
+    inFlightFetch.delete(cacheKey);
   }
 }
 
-export function prefetchKanaAudio(kanaId: string) {
-  fetchStaticAudioBlobUrl(kanaId).catch(() => {
+export function prefetchKanaAudio(
+  kanaId: string,
+  voiceGender: VoiceGender,
+  seedKey?: string
+) {
+  const resolved = resolveVoiceGender(voiceGender, seedKey);
+  fetchStaticAudioBlobUrl(kanaId, resolved).catch(() => {
     // silent background prefetch
   });
 }
@@ -53,15 +79,18 @@ export function stopCurrentAudio() {
 
 export async function speakKanaNative(
   kanaId: string,
+  voiceGender: VoiceGender,
   speed: SpeechSpeed = 'normal',
   options?: {
+    seedKey?: string;
     onLoading?: () => void;
-    onStart?: () => void;
+    onStart?: (resolvedVoice: 'female' | 'male') => void;
     onEnd?: () => void;
     onError?: (message: string) => void;
   }
 ): Promise<void> {
   const myToken = ++playbackToken;
+  const resolvedVoice = resolveVoiceGender(voiceGender, options?.seedKey);
 
   if (currentAudio) {
     currentAudio.pause();
@@ -69,12 +98,13 @@ export async function speakKanaNative(
     currentAudio = null;
   }
 
-  if (!audioBlobUrlCache.has(kanaId)) {
+  const cacheKey = `${kanaId}:${resolvedVoice}`;
+  if (!audioBlobUrlCache.has(cacheKey)) {
     options?.onLoading?.();
   }
 
   try {
-    const blobUrl = await fetchStaticAudioBlobUrl(kanaId);
+    const blobUrl = await fetchStaticAudioBlobUrl(kanaId, resolvedVoice);
     if (myToken !== playbackToken) return;
 
     const audio = new Audio(blobUrl);
@@ -94,7 +124,7 @@ export async function speakKanaNative(
 
     audio.onplay = () => {
       if (myToken === playbackToken) {
-        options?.onStart?.();
+        options?.onStart?.(resolvedVoice);
       }
     };
     audio.onended = () => {

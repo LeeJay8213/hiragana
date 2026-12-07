@@ -38,6 +38,7 @@ const DEFAULT_SETTINGS: QuizSettings = {
   selectedRows: [...ALL_ROW_IDS],
   questionCount: 10,
   speechSpeed: 'normal',
+  voiceGender: 'female',
   soundEffects: true,
 };
 
@@ -410,6 +411,7 @@ export default function App() {
         {activeView === 'chart' && (
           <GojuonChart
             speechSpeed={settings.speechSpeed}
+            voiceGender={settings.voiceGender}
             srsStore={srsStore}
             onPracticeRow={handlePracticeRow}
           />
@@ -419,6 +421,7 @@ export default function App() {
           <MemoryView
             srsStore={srsStore}
             speechSpeed={settings.speechSpeed}
+            voiceGender={settings.voiceGender}
             onStartFocusedQuiz={handleStartFocusedQuiz}
             onResetAllSrs={handleResetAllSrs}
             onGoToQuiz={() => setActiveView('quiz')}

@@ -9,6 +9,7 @@ import type {
   QuizSettings,
   ScriptMode,
   SpeechSpeed,
+  VoiceGender,
 } from '../types';
 import { formatRelativeDue, type ScopeSrsSummary } from '../utils/srs';
 
@@ -72,6 +73,12 @@ export function SettingsPanel({
     { value: 'hiragana', label: '히라가나' },
     { value: 'katakana', label: '카타카나' },
     { value: 'mixed', label: '혼합' },
+  ];
+
+  const voiceGenders: { value: VoiceGender; label: string }[] = [
+    { value: 'female', label: '여성' },
+    { value: 'male', label: '남성' },
+    { value: 'mixed', label: '남녀 랜덤' },
   ];
 
   const countOptions: { value: QuestionCountOption; label: string }[] = [
@@ -166,11 +173,33 @@ export function SettingsPanel({
         </p>
       </div>
 
-      {/* 3. Audio Speed & Sound Effects */}
-      <div className="pt-4 border-t border-slate-100">
-        <span className="block text-xs font-medium text-slate-600 mb-2">
-          원어민 녹음 음성 · 효과음
-        </span>
+      {/* 3. Native Voice Speaker & Speed */}
+      <div className="pt-4 border-t border-slate-100 space-y-3">
+        <div>
+          <span className="block text-xs font-medium text-slate-600 mb-2">
+            원어민 녹음 음성
+          </span>
+          <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+            {voiceGenders.map((v) => {
+              const active = settings.voiceGender === v.value;
+              return (
+                <button
+                  key={v.value}
+                  type="button"
+                  onClick={() => onUpdateSettings({ voiceGender: v.value })}
+                  className={`py-2 px-1.5 text-xs font-semibold rounded-lg transition-all whitespace-nowrap ${
+                    active
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {v.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
             {speedOptions.map((sp) => {

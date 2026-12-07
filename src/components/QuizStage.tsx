@@ -118,6 +118,9 @@ export function QuizStage({
   const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'playing'>(
     'idle'
   );
+  const [lastPlayedVoice, setLastPlayedVoice] = useState<
+    'female' | 'male' | null
+  >(null);
   const [audioError, setAudioError] = useState<string | null>(null);
   const [showListenHint, setShowListenHint] = useState(false);
 
@@ -127,11 +130,15 @@ export function QuizStage({
 
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const triggerSpeak = (kanaId: string) => {
+  const triggerSpeak = (kanaId: string, seedKey?: string) => {
     setAudioError(null);
-    speakKanaNative(kanaId, settings.speechSpeed, {
+    speakKanaNative(kanaId, settings.voiceGender, settings.speechSpeed, {
+      seedKey,
       onLoading: () => setAudioStatus('loading'),
-      onStart: () => setAudioStatus('playing'),
+      onStart: (resolvedVoice) => {
+        setAudioStatus('playing');
+        setLastPlayedVoice(resolvedVoice);
+      },
       onEnd: () => setAudioStatus('idle'),
       onError: (msg) => {
         setAudioStatus('idle');
@@ -146,10 +153,14 @@ export function QuizStage({
     for (let offset = 1; offset <= 2; offset++) {
       const upcoming = questions[currentIndex + offset];
       if (upcoming) {
-        prefetchKanaAudio(upcoming.kana.id);
+        prefetchKanaAudio(
+          upcoming.kana.id,
+          settings.voiceGender,
+          upcoming.id
+        );
       }
     }
-  }, [currentIndex, isFinished, questions]);
+  }, [currentIndex, isFinished, questions, settings.voiceGender]);
 
   // Reset per-question state and auto-play native Japanese audio in listening & drawing modes
   useEffect(() => {
@@ -160,6 +171,7 @@ export function QuizStage({
     setShowListenHint(false);
     setAudioError(null);
     setAudioStatus('idle');
+    setLastPlayedVoice(null);
     setStrokeCount(0);
     canvasRef.current?.clear();
 
@@ -171,11 +183,16 @@ export function QuizStage({
       });
     } else {
       const timer = window.setTimeout(() => {
-        triggerSpeak(currentQuestion.kana.id);
+        triggerSpeak(currentQuestion.kana.id, currentQuestion.id);
       }, 150);
       return () => window.clearTimeout(timer);
     }
-  }, [currentQuestion?.id, settings.quizMode, settings.speechSpeed]);
+  }, [
+    currentQuestion?.id,
+    settings.quizMode,
+    settings.speechSpeed,
+    settings.voiceGender,
+  ]);
 
   const submitResult = (
     isCorrect: boolean,
@@ -215,7 +232,7 @@ export function QuizStage({
 
     if (settings.quizMode === 'see-type') {
       window.setTimeout(() => {
-        triggerSpeak(currentQuestion.kana.id);
+        triggerSpeak(currentQuestion.kana.id, currentQuestion.id);
       }, 140);
     }
   };
@@ -306,7 +323,7 @@ export function QuizStage({
       if (settings.quizMode === 'listen-choose' && !isInputFocused) {
         if (e.key === ' ' || e.key.toLowerCase() === 'r') {
           e.preventDefault();
-          triggerSpeak(currentQuestion.kana.id);
+          triggerSpeak(currentQuestion.kana.id, currentQuestion.id);
           return;
         }
         if (!answered && ['1', '2', '3', '4'].includes(e.key)) {
@@ -318,7 +335,14 @@ export function QuizStage({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [answered, currentQuestion, isFinished, settings.quizMode, settings.speechSpeed]);
+  }, [
+    answered,
+    currentQuestion,
+    isFinished,
+    settings.quizMode,
+    settings.speechSpeed,
+    settings.voiceGender,
+  ]);
 
   const correctCount = history.filter((h) => h.isCorrect).length;
   const totalCount = questions.length;
@@ -440,7 +464,7 @@ export function QuizStage({
                     </div>
                     <button
                       type="button"
-                      onClick={() => triggerSpeak(kana.id)}
+                      onClick={() => triggerSpeak(kana.id, item.question.id)}
                       aria-label={`${kana.hangul} 발음 듣기`}
                       className="p-2.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors shrink-0"
                     >
@@ -589,7 +613,9 @@ export function QuizStage({
             <div className="flex flex-col items-center gap-2.5 mb-7 sm:mb-8">
               <button
                 type="button"
-                onClick={() => triggerSpeak(currentQuestion.kana.id)}
+                onClick={() =>
+                  triggerSpeak(currentQuestion.kana.id, currentQuestion.id)
+                }
                 className={`inline-flex items-center justify-center gap-3 px-7 py-4 min-h-[60px] rounded-2xl text-base font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
                   audioStatus === 'playing'
                     ? 'bg-indigo-700 text-white scale-[0.99]'
@@ -620,6 +646,12 @@ export function QuizStage({
                   Space
                 </span>
               </button>
+
+              {settings.voiceGender === 'mixed' && lastPlayedVoice && (
+                <span className="text-[11px] text-slate-400">
+                  {lastPlayedVoice === 'female' ? '원어민 여성' : '원어민 남성'}
+                </span>
+              )}
 
               {audioError && (
                 <p className="text-xs text-rose-600 text-center max-w-sm">
@@ -729,7 +761,9 @@ export function QuizStage({
               </div>
               <button
                 type="button"
-                onClick={() => triggerSpeak(currentQuestion.kana.id)}
+                onClick={() =>
+                  triggerSpeak(currentQuestion.kana.id, currentQuestion.id)
+                }
                 className="mt-4 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
               >
                 {audioStatus === 'loading' ? (
@@ -839,7 +873,9 @@ export function QuizStage({
               </div>
               <button
                 type="button"
-                onClick={() => triggerSpeak(currentQuestion.kana.id)}
+                onClick={() =>
+                  triggerSpeak(currentQuestion.kana.id, currentQuestion.id)
+                }
                 aria-label="원어민 발음 듣기"
                 className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
               >
@@ -976,7 +1012,9 @@ export function QuizStage({
               <div className="flex items-center gap-2 shrink-0 ml-auto">
                 <button
                   type="button"
-                  onClick={() => triggerSpeak(currentQuestion.kana.id)}
+                  onClick={() =>
+                    triggerSpeak(currentQuestion.kana.id, currentQuestion.id)
+                  }
                   aria-label="발음 다시 듣기"
                   className="p-2.5 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
                 >

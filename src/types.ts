@@ -8,6 +8,8 @@ export type InputLanguage = 'both' | 'romaji' | 'hangul';
 
 export type SpeechSpeed = 'normal' | 'slow';
 
+export type VoiceGender = 'female' | 'male' | 'mixed';
+
 export type QuestionCountOption = 10 | 20 | 'all';
 
 export type AppView = 'quiz' | 'chart' | 'memory';
@@ -89,6 +91,7 @@ export interface QuizSettings {
   selectedRows: KanaRowId[];
   questionCount: QuestionCountOption;
   speechSpeed: SpeechSpeed;
+  voiceGender: VoiceGender;
   soundEffects: boolean;
 }
 

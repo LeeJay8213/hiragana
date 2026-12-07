@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Play, RotateCcw, Volume2 } from 'lucide-react';
 import { KANA_LIST } from '../data/kana';
-import type { KanaChar, SpeechSpeed, SrsStore } from '../types';
+import type { KanaChar, SpeechSpeed, SrsStore, VoiceGender } from '../types';
 import { speakKanaNative } from '../utils/speech';
 import {
   estimateRetentionPercent,
@@ -17,6 +17,7 @@ type MemoryFilter = 'all' | 'due' | 'weak' | 'longterm' | 'new';
 interface MemoryViewProps {
   srsStore: SrsStore;
   speechSpeed: SpeechSpeed;
+  voiceGender: VoiceGender;
   onStartFocusedQuiz: (
     items: { kana: KanaChar; script: 'hiragana' | 'katakana' }[],
     label: string
@@ -28,6 +29,7 @@ interface MemoryViewProps {
 export function MemoryView({
   srsStore,
   speechSpeed,
+  voiceGender,
   onStartFocusedQuiz,
   onResetAllSrs,
   onGoToQuiz,
@@ -376,7 +378,9 @@ export function MemoryView({
 
                     <button
                       type="button"
-                      onClick={() => speakKanaNative(entry.kana.id, speechSpeed)}
+                      onClick={() =>
+                        speakKanaNative(entry.kana.id, voiceGender, speechSpeed)
+                      }
                       aria-label={`${entry.kana.hangul} 발음 듣기`}
                       className="p-2 text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-lg transition-colors"
                     >
