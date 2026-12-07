@@ -320,13 +320,21 @@ export function QuizStage({
         return;
       }
 
-      if (settings.quizMode === 'listen-choose' && !isInputFocused) {
+      if (
+        (settings.quizMode === 'listen-choose' ||
+          settings.quizMode === 'draw-kana') &&
+        !isInputFocused
+      ) {
         if (e.key === ' ' || e.key.toLowerCase() === 'r') {
           e.preventDefault();
           triggerSpeak(currentQuestion.kana.id, currentQuestion.id);
           return;
         }
-        if (!answered && ['1', '2', '3', '4'].includes(e.key)) {
+        if (
+          settings.quizMode === 'listen-choose' &&
+          !answered &&
+          ['1', '2', '3', '4'].includes(e.key)
+        ) {
           e.preventDefault();
           handleChoiceSelect(Number(e.key) - 1);
         }
@@ -854,30 +862,26 @@ export function QuizStage({
 
         {settings.quizMode === 'draw-kana' && (
           <div className="w-full max-w-md flex flex-col items-center">
-            <p className="text-xs font-medium text-slate-500 mb-3">
+            <p className="text-xs font-medium text-slate-500 mb-3.5">
               {currentQuestion.script === 'hiragana'
                 ? '히라가나'
                 : '카타카나'}{' '}
-              · 아래 발음의 문자를 손가락으로 써보세요
+              · 원어민 발음을 듣고 손가락으로 써보세요
             </p>
 
-            {/* Target Pronunciation Header */}
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex items-baseline gap-2.5">
-                <span className="text-3xl sm:text-4xl font-bold text-slate-900">
-                  {currentQuestion.kana.hangul}
-                </span>
-                <span className="text-xl sm:text-2xl font-mono font-medium text-slate-400">
-                  {currentQuestion.kana.romaji}
-                </span>
-              </div>
+            {/* Primary Audio Trigger & Tap-to-Reveal Pronunciation Hint */}
+            <div className="mb-4 flex flex-col items-center gap-2">
               <button
                 type="button"
                 onClick={() =>
                   triggerSpeak(currentQuestion.kana.id, currentQuestion.id)
                 }
                 aria-label="원어민 발음 듣기"
-                className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition-colors"
+                className={`inline-flex items-center justify-center gap-2.5 px-6 py-3 min-h-[48px] rounded-xl text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                  audioStatus === 'playing'
+                    ? 'bg-indigo-700 text-white scale-[0.99]'
+                    : 'bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.98]'
+                }`}
               >
                 {audioStatus === 'loading' ? (
                   <Loader2
@@ -892,7 +896,47 @@ export function QuizStage({
                     aria-hidden="true"
                   />
                 )}
+                <span>
+                  {audioStatus === 'loading'
+                    ? '음성 준비 중...'
+                    : audioStatus === 'playing'
+                      ? '재생 중...'
+                      : '발음 듣기'}
+                </span>
+                <span className="text-xs font-mono text-indigo-200 hidden sm:inline">
+                  Space
+                </span>
               </button>
+
+              {settings.voiceGender === 'mixed' && lastPlayedVoice && (
+                <span className="text-[11px] text-slate-400">
+                  {lastPlayedVoice === 'female' ? '원어민 여성' : '원어민 남성'}
+                </span>
+              )}
+
+              {!answered ? (
+                <button
+                  type="button"
+                  onClick={() => setShowListenHint((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors py-1"
+                >
+                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>
+                    {showListenHint
+                      ? `발음 힌트: ${currentQuestion.kana.hangul} (${currentQuestion.kana.romaji})`
+                      : '발음 힌트 보기'}
+                  </span>
+                </button>
+              ) : (
+                <div className="flex items-baseline gap-2 py-0.5">
+                  <span className="text-base font-bold text-slate-900">
+                    {currentQuestion.kana.hangul}
+                  </span>
+                  <span className="text-sm font-mono font-medium text-slate-500">
+                    {currentQuestion.kana.romaji}
+                  </span>
+                </div>
+              )}
             </div>
 
             {audioError && (
