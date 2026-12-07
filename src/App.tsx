@@ -104,6 +104,8 @@ export default function App() {
     key: string;
     kanaId: string;
     script: 'hiragana' | 'katakana';
+    question: QuizQuestion;
+    initialCorrect: boolean;
     prevCard: SrsCardState | undefined;
   } | null>(null);
 
@@ -198,11 +200,13 @@ export default function App() {
     const key = makeSrsKey(question.kana.id, question.script);
     const prevCard = srsStore[key];
 
-    // Save pre-answer snapshot so Anki Hard/Easy override is clean & idempotent
+    // Save pre-answer snapshot so Anki Hard/Easy or handwriting override is clean & idempotent
     lastAnswerPreStateRef.current = {
       key,
       kanaId: question.kana.id,
       script: question.script,
+      question,
+      initialCorrect: isCorrect,
       prevCard,
     };
 
@@ -280,14 +284,36 @@ export default function App() {
     }));
     setClockTick(now);
 
+    const nowCorrect = rating !== 'again';
+    if (!snap.initialCorrect && nowCorrect) {
+      setStreak((s) => s + 1);
+    } else if (snap.initialCorrect && !nowCorrect) {
+      setStreak(0);
+    }
+
+    if (
+      !nowCorrect &&
+      settings.orderMode === 'srs' &&
+      !retriedInRoundRef.current.has(snap.key)
+    ) {
+      retriedInRoundRef.current.add(snap.key);
+      const retryQuestion = buildRetryQuestion(
+        snap.question,
+        settings.scriptMode,
+        settings.selectedRows
+      );
+      setQuestions((prev) => {
+        const next = [...prev];
+        const insertAt = Math.min(currentIndex + 3, next.length);
+        next.splice(insertAt, 0, retryQuestion);
+        return next;
+      });
+    }
+
     setHistory((prev) => {
       if (prev.length === 0) return prev;
       const updated = [...prev];
       const last = updated[updated.length - 1];
-      const nowCorrect = rating !== 'again';
-      if (!last.isCorrect && nowCorrect) {
-        setStreak((s) => s + 1);
-      }
       updated[updated.length - 1] = {
         ...last,
         isCorrect: nowCorrect,

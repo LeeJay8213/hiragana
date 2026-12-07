@@ -293,6 +293,12 @@ export function QuizStage({
     onNextQuestion();
   };
 
+  const handleOverrideHandwritingWrong = () => {
+    if (!answered || !answered.isCorrect || !answered.handwritingResult) return;
+    onAdjustLastRating('again');
+    onNextQuestion();
+  };
+
   const handleGiveUp = () => {
     if (!currentQuestion || answered) return;
     submitResult(false, '건너뜀');
@@ -561,10 +567,10 @@ export function QuizStage({
 
   const placeholderText =
     settings.inputLanguage === 'romaji'
-      ? '로마자 입력 (예: ka, shi, tsu)'
+      ? '영어(로마자) 발음 입력'
       : settings.inputLanguage === 'hangul'
-        ? '한글 발음 입력 (예: 카, 시, 츠)'
-        : '영어(ka) 또는 한글(카) 입력';
+        ? '한글 발음 입력'
+        : '영어 또는 한글 발음 입력';
 
   return (
     <section className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-10 flex flex-col justify-between min-h-[540px] sm:min-h-[570px]">
@@ -671,14 +677,28 @@ export function QuizStage({
                 <button
                   type="button"
                   onClick={() => setShowListenHint((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors py-1"
+                  className={`inline-flex items-center gap-1.5 transition-colors py-1 ${
+                    showListenHint
+                      ? 'text-lg font-bold text-slate-900'
+                      : 'text-xs text-slate-500 hover:text-slate-800'
+                  }`}
                 >
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>
-                    {showListenHint
-                      ? `발음 힌트: ${currentQuestion.kana.hangul} (${currentQuestion.kana.romaji})`
-                      : '발음 힌트 보기'}
-                  </span>
+                  <Eye
+                    className={
+                      showListenHint ? 'w-4 h-4 text-slate-400' : 'w-3.5 h-3.5'
+                    }
+                    aria-hidden="true"
+                  />
+                  {showListenHint ? (
+                    <span>
+                      <span className="font-mono">
+                        {currentQuestion.kana.romaji}
+                      </span>{' '}
+                      <span>({currentQuestion.kana.hangul})</span>
+                    </span>
+                  ) : (
+                    <span>발음 힌트 보기</span>
+                  )}
                 </button>
               )}
             </div>
@@ -792,6 +812,7 @@ export function QuizStage({
             {/* Typing Form */}
             <form
               onSubmit={handleTypingSubmit}
+              autoComplete="off"
               className="mt-6 w-full flex flex-col gap-3"
             >
               <label htmlFor="kana-answer-input" className="sr-only">
@@ -800,11 +821,15 @@ export function QuizStage({
               <input
                 ref={inputRef}
                 id="kana-answer-input"
+                name={`kana-answer-${currentQuestion.id}`}
                 type="text"
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="none"
                 spellCheck={false}
+                data-lpignore="true"
+                data-1p-ignore="true"
+                data-form-type="other"
                 disabled={Boolean(answered)}
                 value={typedValue}
                 onChange={(e) => {
@@ -918,23 +943,35 @@ export function QuizStage({
                 <button
                   type="button"
                   onClick={() => setShowListenHint((prev) => !prev)}
-                  className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 transition-colors py-1"
+                  className={`inline-flex items-center gap-1.5 transition-colors py-1 ${
+                    showListenHint
+                      ? 'text-lg font-bold text-slate-900'
+                      : 'text-xs text-slate-500 hover:text-slate-800'
+                  }`}
                 >
-                  <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>
-                    {showListenHint
-                      ? `발음 힌트: ${currentQuestion.kana.hangul} (${currentQuestion.kana.romaji})`
-                      : '발음 힌트 보기'}
-                  </span>
+                  <Eye
+                    className={
+                      showListenHint ? 'w-4 h-4 text-slate-400' : 'w-3.5 h-3.5'
+                    }
+                    aria-hidden="true"
+                  />
+                  {showListenHint ? (
+                    <span>
+                      <span className="font-mono">
+                        {currentQuestion.kana.romaji}
+                      </span>{' '}
+                      <span>({currentQuestion.kana.hangul})</span>
+                    </span>
+                  ) : (
+                    <span>발음 힌트 보기</span>
+                  )}
                 </button>
               ) : (
-                <div className="flex items-baseline gap-2 py-0.5">
-                  <span className="text-base font-bold text-slate-900">
-                    {currentQuestion.kana.hangul}
-                  </span>
-                  <span className="text-sm font-mono font-medium text-slate-500">
+                <div className="flex items-baseline gap-1.5 py-0.5 text-lg font-bold text-slate-900">
+                  <span className="font-mono">
                     {currentQuestion.kana.romaji}
                   </span>
+                  <span>({currentQuestion.kana.hangul})</span>
                 </div>
               )}
             </div>
@@ -1064,6 +1101,15 @@ export function QuizStage({
                 >
                   <Volume2 className="w-4 h-4" aria-hidden="true" />
                 </button>
+                {answered.isCorrect && answered.handwritingResult && (
+                  <button
+                    type="button"
+                    onClick={handleOverrideHandwritingWrong}
+                    className="px-3 min-h-[44px] text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition-colors whitespace-nowrap"
+                  >
+                    오답으로 처리
+                  </button>
+                )}
                 {!answered.isCorrect && (
                   <>
                     {answered.handwritingResult && (
