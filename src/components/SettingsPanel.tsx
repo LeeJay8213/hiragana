@@ -1,4 +1,5 @@
 import { Volume2, VolumeX } from 'lucide-react';
+import { KANA_FONTS } from '../data/fonts';
 import { ALL_ROW_IDS, KANA_LIST, KANA_ROWS } from '../data/kana';
 import type {
   InputLanguage,
@@ -385,6 +386,40 @@ export function SettingsPanel({
                 }`}
               >
                 {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 8. Kana Font Option */}
+      <div className="pt-4 border-t border-slate-100">
+        <span className="block text-xs font-medium text-slate-600 mb-2">
+          문자 폰트
+        </span>
+        <div className="grid grid-cols-2 gap-1.5">
+          {KANA_FONTS.map((font) => {
+            const active = settings.kanaFont === font.id;
+            return (
+              <button
+                key={font.id}
+                type="button"
+                onClick={() => onUpdateSettings({ kanaFont: font.id })}
+                aria-pressed={active}
+                className={`flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left transition-colors ${
+                  active
+                    ? 'bg-indigo-50 border-indigo-300 text-indigo-950 font-semibold'
+                    : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                }`}
+              >
+                <span
+                  className="text-lg leading-none shrink-0"
+                  style={{ fontFamily: font.fontFamily }}
+                  lang="ja"
+                >
+                  あ
+                </span>
+                <span className="text-xs truncate">{font.shortLabel}</span>
               </button>
             );
           })}

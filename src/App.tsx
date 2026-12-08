@@ -4,6 +4,7 @@ import { MemoryView } from './components/MemoryView';
 import { QuizStage } from './components/QuizStage';
 import { SettingsPanel } from './components/SettingsPanel';
 import { TopBar } from './components/TopBar';
+import { getKanaFontStack } from './data/fonts';
 import { ALL_ROW_IDS } from './data/kana';
 import type {
   AnswerHistoryItem,
@@ -27,7 +28,8 @@ import {
   summarizeScopeSrs,
 } from './utils/srs';
 
-const SETTINGS_STORAGE_KEY = 'gojuon_quiz_settings_v3';
+const SETTINGS_STORAGE_KEY = 'gojuon_quiz_settings_v4';
+const LEGACY_SETTINGS_KEY = 'gojuon_quiz_settings_v3';
 const SRS_STORAGE_KEY = 'gojuon_quiz_srs_v1';
 
 const DEFAULT_SETTINGS: QuizSettings = {
@@ -39,22 +41,40 @@ const DEFAULT_SETTINGS: QuizSettings = {
   questionCount: 10,
   speechSpeed: 'normal',
   voiceGender: 'female',
+  kanaFont: 'yuji-syuku',
   soundEffects: true,
 };
 
 function loadSavedSettings(): QuizSettings {
   try {
-    const raw = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<QuizSettings>;
-    return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      selectedRows:
-        Array.isArray(parsed.selectedRows) && parsed.selectedRows.length > 0
-          ? parsed.selectedRows
-          : [...ALL_ROW_IDS],
-    };
+    const rawV4 = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (rawV4) {
+      const parsed = JSON.parse(rawV4) as Partial<QuizSettings>;
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        selectedRows:
+          Array.isArray(parsed.selectedRows) && parsed.selectedRows.length > 0
+            ? parsed.selectedRows
+            : [...ALL_ROW_IDS],
+      };
+    }
+
+    const rawLegacy = window.localStorage.getItem(LEGACY_SETTINGS_KEY);
+    if (rawLegacy) {
+      const parsed = JSON.parse(rawLegacy) as Partial<QuizSettings>;
+      return {
+        ...DEFAULT_SETTINGS,
+        ...parsed,
+        kanaFont: 'yuji-syuku',
+        selectedRows:
+          Array.isArray(parsed.selectedRows) && parsed.selectedRows.length > 0
+            ? parsed.selectedRows
+            : [...ALL_ROW_IDS],
+      };
+    }
+
+    return DEFAULT_SETTINGS;
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -75,6 +95,13 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('quiz');
   const [settings, setSettings] = useState<QuizSettings>(loadSavedSettings);
   const [srsStore, setSrsStore] = useState<SrsStore>(loadSavedSrs);
+
+  useEffect(() => {
+    document.documentElement.style.setProperty(
+      '--font-kana',
+      getKanaFontStack(settings.kanaFont)
+    );
+  }, [settings.kanaFont]);
 
   // Periodic tick every 30s so due counts & relative intervals stay fresh when app stays open
   const [clockTick, setClockTick] = useState<number>(() => Date.now());

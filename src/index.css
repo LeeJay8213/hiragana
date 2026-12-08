@@ -2,7 +2,7 @@
 
 @theme {
   --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-kana: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-kana: "Yuji Syuku", "Shippori Mincho", "Hiragino Mincho ProN", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
 

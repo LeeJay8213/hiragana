@@ -12,6 +12,14 @@ export type VoiceGender = 'female' | 'male' | 'mixed';
 
 export type QuestionCountOption = 10 | 20 | 'all';
 
+export type KanaFontId =
+  | 'shippori'
+  | 'klee'
+  | 'noto-sans'
+  | 'zen-maru'
+  | 'kiwi-maru'
+  | 'yuji-syuku';
+
 export type AppView = 'quiz' | 'chart' | 'memory';
 
 export type SrsRating = 'again' | 'hard' | 'good' | 'easy';
@@ -92,6 +100,7 @@ export interface QuizSettings {
   questionCount: QuestionCountOption;
   speechSpeed: SpeechSpeed;
   voiceGender: VoiceGender;
+  kanaFont: KanaFontId;
   soundEffects: boolean;
 }
 
